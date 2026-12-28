@@ -499,6 +499,45 @@ class TestValidationErrorMessages(TestCase):
             ),
         )
 
+    def test_additionalProperties_patternProperties_backreferences(self):
+        schema = {
+            "type": "object",
+            "additionalProperties": False,
+            "patternProperties": {
+                r"(a)\1": True,
+                r"(b)\1": True,
+            },
+        }
+        validator = validators.Draft202012Validator(schema)
+        self.assertTrue(validator.is_valid({"bb": 1}))
+
+    def test_additionalProperties_patternProperties_inline_flags(self):
+        schema = {
+            "type": "object",
+            "additionalProperties": False,
+            "patternProperties": {
+                "foo": True,
+                "(?i)bar": True,
+            },
+        }
+        validator = validators.Draft202012Validator(schema)
+        self.assertTrue(validator.is_valid({"BAR": 1}))
+        self.assertTrue(validator.is_valid({"foo": 1}))
+        self.assertFalse(validator.is_valid({"baz": 1}))
+
+    def test_additionalProperties_patternProperties_inline_flag_no_leak(self):
+        schema = {
+            "type": "object",
+            "additionalProperties": False,
+            "patternProperties": {
+                "(?i)foo": True,
+                "bar": True,
+            },
+        }
+        validator = validators.Draft202012Validator(schema)
+        self.assertTrue(validator.is_valid({"FOO": 1}))
+        self.assertFalse(validator.is_valid({"BAR": 1}))
+
     def test_False_schema(self):
         message = self.message_for(
             instance="something",
